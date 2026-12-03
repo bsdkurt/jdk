@@ -263,10 +263,16 @@ frame os::fetch_frame_from_context(const void* ucVoid) {
 
 frame os::fetch_compiled_frame_from_context(const void* ucVoid) {
   const ucontext_t* uc = (const ucontext_t*)ucVoid;
+#ifdef __APPLE__
   frame fr = os::fetch_frame_from_context(uc);
   // in compiled code, the stack banging is performed just after the return pc
   // has been pushed on the stack
   return frame(fr.sp() + 1, fr.fp(), (address)*(fr.sp()));
+#else
+  intptr_t* fp = os::Bsd::ucontext_get_fp(uc);
+  intptr_t* sp = os::Bsd::ucontext_get_sp(uc);
+  return frame(sp + 1, fp, (address)*sp);
+#endif
 }
 
 intptr_t* os::fetch_bcp_from_context(const void* ucVoid) {
